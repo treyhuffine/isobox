@@ -24,7 +24,7 @@ curl https://api.isobox.ai/v1/run \
 - **Ten languages, kept current:** JavaScript, TypeScript, Python, Java, C++, C#, Go, Kotlin, Swift and Rust.
 - **Python with the packages people use:** numpy, pandas, scipy, scikit-learn and [six more](docs/api.md#what-a-program-can-use).
 - **One request, one answer.** No queue to poll. The `status` says in a word what became of the program: `ok`, `failed`, `compile_error`, `timed_out`, `out_of_memory` or `output_limit`.
-- **Yours to host.** On Cloudflare, every run gets its own VM, for $5 a month plus about $0.08 per 1,000 runs. Or use any Docker server, with gVisor.
+- **Yours to host.** On Cloudflare, every run gets its own VM, for $5 a month plus about $0.08 per 1,000 runs. Or use any server with Docker.
 
 Every lesson on [Skilled.dev](https://skilled.dev) runs on it.
 
@@ -51,7 +51,7 @@ Add more languages to the `build` command, or leave them all out to build all te
 ## Put it to work
 
 - **Host it on Cloudflare,** with one command and nothing to keep running: [docs/hosting.md](docs/hosting.md#cloudflare-containers).
-- **Host it on your own server,** with Docker and gVisor: [docs/hosting.md](docs/hosting.md#a-docker-host-a-vps).
+- **Host it on your own server,** with Docker: [docs/hosting.md](docs/hosting.md#a-docker-host-a-vps).
 - **Use ours.** The same API at `api.isobox.ai`, with 1,000 free runs: [isobox.ai](https://www.isobox.ai). It works with Claude, ChatGPT and other agents too, through MCP.
 
 The API is the same on all three, so you can move between them by changing a URL. [docs/api.md](docs/api.md) has all of it.

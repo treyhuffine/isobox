@@ -52,16 +52,16 @@ Cloudflare allows 50 GB of images per account, and the ten languages take about 
 
 ## A Docker host (a VPS)
 
-The agent's `dispatch` mode serves the same API on any Linux machine with Docker. Each run gets a fresh container from the language's image, with no network, a read-only filesystem, `nobody`, no capabilities, and limits on CPU, memory and processes.
+The agent's `dispatch` mode serves the same API on any machine with Docker, a Mac included. Each run gets a fresh container from the language's image, with no network, a read-only filesystem, `nobody`, no capabilities, and limits on CPU, memory and processes.
 
-Use [gVisor](https://gvisor.dev) on a public server: plain containers share the host's kernel, and gVisor puts a user-space kernel in between.
+Plain Docker is enough to run it. If strangers will send you code, [add gVisor](#add-gvisor-for-strangers-code) as well.
 
-1. Install Docker (with its buildx plugin), Node.js 24 and gVisor (`runsc`), and register gVisor as a Docker runtime (`runsc install`, then restart Docker).
+1. Install Docker (with its buildx plugin) and Node.js 24.
 2. Clone this repo and build the images: `node scripts/images.js build`, or name the languages you want. All ten take about 14 GB, and building them needs about 30 GB free.
 3. Run the dispatcher behind HTTPS (a reverse proxy such as Caddy), with a secret:
 
    ```bash
-   RUNNER_SERVICE_SECRET=<secret> node scripts/images.js dispatch --runtime runsc
+   RUNNER_SERVICE_SECRET=<secret> node scripts/images.js dispatch
    ```
 
    It listens on `127.0.0.1:8787`, which only this machine can reach. `--concurrency` caps runs at once, and defaults to the number of CPUs. To keep it running with systemd, put `RUNNER_SERVICE_SECRET=<secret>` in `/etc/isobox.env`, and this in `/etc/systemd/system/isobox.service`:
@@ -75,7 +75,7 @@ Use [gVisor](https://gvisor.dev) on a public server: plain containers share the 
    [Service]
    WorkingDirectory=/opt/isobox
    EnvironmentFile=/etc/isobox.env
-   ExecStart=/usr/bin/node scripts/images.js dispatch --runtime runsc
+   ExecStart=/usr/bin/node scripts/images.js dispatch
    Restart=always
 
    [Install]
@@ -87,6 +87,16 @@ Use [gVisor](https://gvisor.dev) on a public server: plain containers share the 
 4. Point callers at it.
 
 A small VPS (about €5–15 a month) handles far more runs than Cloudflare does for the same money, but you keep it patched and running.
+
+### Add gVisor for strangers' code
+
+Plain containers share the server's kernel, so a bug in the kernel could let a hostile program out. [gVisor](https://gvisor.dev) puts a kernel of its own in between. It's optional: leave it out when the code comes from you or people you trust, and use it when anyone can send a program.
+
+1. [Install gVisor](https://gvisor.dev/docs/user_guide/install/) on the server, which has to run Linux.
+2. Tell Docker about it: `sudo runsc install`, then `sudo systemctl restart docker`.
+3. Add `--runtime runsc` to the `dispatch` command, and to `ExecStart` if you use systemd.
+
+Nothing else changes, and you can turn it off by taking the option away.
 
 ## Other hosts
 
