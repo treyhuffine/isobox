@@ -11,7 +11,14 @@ curl https://api.isobox.ai/v1/run \
 ```
 
 ```json
-{ "status": "ok", "stdout": "hello, world\n", "stderr": "", "exitCode": 0, "wallSeconds": 0.021, "compileOutput": "" }
+{
+  "status": "ok",
+  "stdout": "hello, world\n",
+  "stderr": "",
+  "exitCode": 0,
+  "wallSeconds": 0.021,
+  "compileOutput": ""
+}
 ```
 
 - **Ten languages, kept current:** JavaScript, TypeScript, Python, Java, C++, C#, Go, Kotlin, Swift and Rust.
