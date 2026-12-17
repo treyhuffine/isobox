@@ -50,7 +50,7 @@ A request can be at most 8 MB. One with a field or a limit that isn't listed her
 | `memoryKb`    | 256,000 or 512,000, by language | 2,048,000 | The memory it holds, all its processes together                    |
 | `outputKb`    | 1,024                           | 8,192     | What it writes to `stdout`, to `stderr`, and to each file it makes |
 
-Compiling isn't counted against these. It gets 30 seconds of its own.
+Compiling isn't counted against these. It gets 30 seconds of its own. On the hosted API, [your plan](https://www.isobox.ai/pricing) can set a lower `wallSeconds`.
 
 The answer comes when the program ends, so give your HTTP client a timeout longer than the run. Node's `fetch` gives up after 5 minutes unless you change it.
 
