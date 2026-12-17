@@ -287,7 +287,14 @@ func plan(language *runner.Language, req *Request) *job {
 // compiler's when that's more, with room for the agent, so that a program
 // meets its own limit before it meets the container's
 func (j *job) containerMemoryKb() int {
-	return max(j.language.CompileMemoryKb, j.limits.MemoryKb) + agentMemoryKb
+	return max(j.language.CompileMemoryKb, j.limits.MemoryKb) + agentMemoryKb + j.longestAnswer()>>10
+}
+
+// The most bytes the answer can be: the program's output, its errors and the
+// compiler's, each up to the output limit, where JSON takes up to six bytes
+// for one (\u0000), and the rest of the answer
+func (j *job) longestAnswer() int {
+	return 3*6*j.limits.OutputKb<<10 + 4<<10
 }
 
 // The longest the whole run can take: compiling, running, and a margin

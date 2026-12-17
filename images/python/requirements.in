@@ -1,0 +1,16 @@
+# The packages a Python program can import. After a change, pin them and
+# everything they need in requirements.txt, then update python's `packages` in
+# languages.json, which a test compares with it:
+#
+#   docker run --rm -v "$PWD/images/python:/w" -w /w python:3.14.8-slim sh -c \
+#     'pip install pip-tools && pip-compile --upgrade --generate-hashes --strip-extras --no-header'
+beautifulsoup4
+lxml
+numpy
+openpyxl
+pandas
+pillow
+pyyaml
+scikit-learn
+scipy
+sympy

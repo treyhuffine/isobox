@@ -69,6 +69,8 @@ test('starts no container for a request that is too big', async () => {
 
 test('answers without a key to what needs none', async () => {
   assert.deepEqual((await send('GET', '/health')).text, 'ok');
+  // Some uptime monitors ask with HEAD
+  assert.equal((await send('HEAD', '/health')).status, 200);
   assert.ok(JSON.parse((await send('GET', '/v1/languages')).text).languages.length >= 10);
 });
 

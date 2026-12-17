@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -374,6 +375,43 @@ func TestServeRunsOnceThenRefuses(t *testing.T) {
 	}
 }
 
+// unread fails the test if anything reads it
+type unread struct{ t *testing.T }
+
+func (u unread) Read([]byte) (int, error) {
+	u.t.Error("the body was read")
+	return 0, io.EOF
+}
+
+// A program can call the agent it runs under. Once its container is used up,
+// it can't make the agent read anything.
+func TestAUsedContainerReadsNothingMore(t *testing.T) {
+	needLinux(t)
+	python := shell("")
+	python.ID = "python"
+	handler := serveHandler(python, "", 1)
+	if w := request(handler, http.MethodPost, "/v1/run", "", `{"language": "python", "source": "echo"}`); w.Code != http.StatusOK {
+		t.Fatalf("the first run got %d %s", w.Code, w.Body.String())
+	}
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/v1/run", unread{t}))
+	if w.Code != http.StatusBadGateway || errorCode(w) != "runner_error" {
+		t.Fatalf("a second run got %d", w.Code)
+	}
+}
+
+func TestKeepsNoMoreThanAnAnswer(t *testing.T) {
+	c := capped{limit: 5}
+	for _, text := range []string{"abc", "defg", "hij"} {
+		if n, err := c.Write([]byte(text)); n != len(text) || err != nil {
+			t.Fatalf("writing %q gave %d, %v", text, n, err)
+		}
+	}
+	if c.String() != "abcde" {
+		t.Fatalf("kept %q", c.String())
+	}
+}
+
 func TestTheLanguageTable(t *testing.T) {
 	if len(runner.All()) < 10 || runner.Release() < 1 {
 		t.Fatalf("%d languages, release %d", len(runner.All()), runner.Release())
@@ -399,7 +437,41 @@ func TestTheLanguageTable(t *testing.T) {
 	if strings.Contains(string(list), `"image"`) || !strings.Contains(string(list), `"id":"python"`) {
 		t.Fatalf("GET /v1/languages should list languages without their images: %s", list)
 	}
-	if !strings.Contains(string(list), `"compileCommand":null`) || !strings.Contains(string(list), `"outputKb":1024`) {
+	if !strings.Contains(string(list), `"compileCommand":null`) || !strings.Contains(string(list), `"outputKb":1024`) ||
+		!strings.Contains(string(list), `"packages":{}`) || !strings.Contains(string(list), `"numpy":"`) {
 		t.Fatalf("GET /v1/languages should give every field: %s", list)
+	}
+}
+
+// What languages.json says a Python program can import is what its image
+// installs: every package asked for in requirements.in, at the version
+// requirements.txt pins
+func TestThePythonPackages(t *testing.T) {
+	read := func(name string) []string {
+		data, err := os.ReadFile("../images/python/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Split(string(data), "\n")
+	}
+	pinned := map[string]string{}
+	for _, line := range read("requirements.txt") {
+		if name, version, ok := strings.Cut(line, "=="); ok {
+			pinned[name] = firstField(version)
+		}
+	}
+	listed := runner.Lookup("python").Packages
+	asked := 0
+	for _, name := range read("requirements.in") {
+		if name == "" || strings.HasPrefix(name, "#") {
+			continue
+		}
+		asked++
+		if listed[name] == "" || listed[name] != pinned[name] {
+			t.Errorf("%s is %q in languages.json and %q in requirements.txt", name, listed[name], pinned[name])
+		}
+	}
+	if asked == 0 || asked != len(listed) {
+		t.Errorf("languages.json lists %d packages, and requirements.in asks for %d", len(listed), asked)
 	}
 }

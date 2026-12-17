@@ -12,7 +12,8 @@
 //       Runs each language's hello program in its image (`once` mode).
 //   node scripts/images.js smoke --url https://runner.example.com [language...]
 //       The same through a running service (RUNNER_SERVICE_SECRET).
-//   node scripts/images.js dispatch [--addr :8787] [--runtime runsc] [--platform linux/amd64]
+//   node scripts/images.js dispatch [--addr 127.0.0.1:8787] [--runtime runsc] [--concurrency 4]
+//                                   [--platform linux/amd64]
 //       Runs the dispatcher on this machine: POST /v1/run runs each program in
 //       a fresh container of its language's image. Needs RUNNER_SERVICE_SECRET
 //       and the images from `build`.
@@ -55,10 +56,20 @@ const docker = (args, options = {}) => {
   return spawnSync('docker', args, { stdio: 'inherit', ...options }).status === 0;
 };
 
+const imageExists = (image) =>
+  spawnSync('docker', ['image', 'inspect', image], { stdio: 'ignore' }).status === 0;
+
 const option = (args, name, fallback) => {
   const index = args.indexOf(name);
   return index >= 0 ? args[index + 1] : fallback;
 };
+
+// `--name=value` as `--name value`
+const separate = (args) =>
+  args.flatMap((arg) => {
+    const [, name, value] = /^(--[a-z]+)=(.*)$/.exec(arg) || [];
+    return name ? [name, value] : [arg];
+  });
 
 const positional = (args) =>
   args.filter((arg, i) => !arg.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
@@ -122,9 +133,11 @@ const build = (args) => {
   });
 
   fs.mkdirSync(IMAGES_DIR, { recursive: true });
+  // Only the languages this machine has, so the dispatcher offers no others
+  const built = Object.entries(agentImages(platform)).filter(([, image]) => imageExists(image));
   const manifest = path.join(IMAGES_DIR, `${archOf(platform)}.json`);
-  fs.writeFileSync(manifest, `${JSON.stringify(agentImages(platform), null, 2)}\n`);
-  console.log(`\nWrote ${path.relative(ROOT, manifest)}`);
+  fs.writeFileSync(manifest, `${JSON.stringify(Object.fromEntries(built), null, 2)}\n`);
+  console.log(`\nWrote ${path.relative(ROOT, manifest)}: ${built.map(([id]) => id).join(', ')}`);
 
   if (failed.length) {
     console.error(`Failed: ${failed.join(', ')}`);
@@ -265,10 +278,14 @@ const dispatch = (args) => {
     return 1;
   }
 
-  const dispatchArgs = ['dispatch', '-images', manifest, '-addr', option(args, '--addr', ':8787')];
+  const dispatchArgs = ['dispatch', '-images', manifest, '-addr', option(args, '--addr', '127.0.0.1:8787')];
   const containerRuntime = option(args, '--runtime', '');
   if (containerRuntime) {
     dispatchArgs.push('-runtime', containerRuntime);
+  }
+  const concurrency = option(args, '--concurrency', '');
+  if (concurrency) {
+    dispatchArgs.push('-concurrency', concurrency);
   }
 
   console.log(`\n${binary} ${dispatchArgs.join(' ')}`);
@@ -285,7 +302,7 @@ module.exports = {
 };
 
 if (require.main === module) {
-  const [command, ...args] = process.argv.slice(2);
+  const [command, ...args] = separate(process.argv.slice(2));
   const commands = {
     build,
     smoke,

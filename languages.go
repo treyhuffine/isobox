@@ -23,11 +23,13 @@ type Limits struct {
 // Language is one entry of languages.json: its image and how a program in it
 // compiles and runs.
 type Language struct {
-	ID         string            `json:"id"`
-	Name       string            `json:"name"`
-	Version    string            `json:"version"`
-	Image      string            `json:"image"`
-	Build      string            `json:"build,omitempty"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Image   string `json:"image"`
+	Build   string `json:"build,omitempty"`
+	// What a program can import besides the standard library, and the versions
+	Packages   map[string]string `json:"packages,omitempty"`
 	SourceFile string            `json:"sourceFile"`
 	Compile    string            `json:"compile,omitempty"`
 	Run        string            `json:"run"`

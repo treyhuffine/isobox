@@ -26,7 +26,7 @@ import (
 // containers share the host's kernel.
 func dispatch(args []string) {
 	flags := flag.NewFlagSet("dispatch", flag.ExitOnError)
-	addr := flags.String("addr", ":8787", "listen address")
+	addr := flags.String("addr", "127.0.0.1:8787", "listen address")
 	imagesFile := flags.String("images", "images.json", `JSON object of language to image, e.g. {"java": "runner/java:..."} (scripts/images.js writes it)`)
 	containerRuntime := flags.String("runtime", "", "docker runtime for the run containers, e.g. runsc for gVisor")
 	concurrency := flags.Int("concurrency", runtime.NumCPU(), "runs at a time")
@@ -48,6 +48,9 @@ func dispatch(args []string) {
 
 	run := func(ctx context.Context, j *job, body []byte) (*Result, error) {
 		return runInContainer(ctx, images[j.language.ID], *containerRuntime, j, body)
+	}
+	if *containerRuntime == "" {
+		log.Print("Running programs in plain containers, which share this machine's kernel. For strangers' code, use gVisor: --runtime runsc")
 	}
 	log.Printf("runner-agent dispatching on %s for %d languages", *addr, len(images))
 	log.Fatal(http.ListenAndServe(*addr, dispatchHandler(images, secret, *concurrency, run)))
@@ -121,6 +124,8 @@ func dockerArgs(name, image, containerRuntime string, memoryKb int) []string {
 	args := []string{
 		"run", "--rm", "-i",
 		"--pull", "never",
+		// Docker would write all a program prints to the host's disk
+		"--log-driver", "none",
 		"--name", name,
 		"--network", "none",
 		"--cpus", "1",
@@ -151,7 +156,8 @@ func runInContainer(ctx context.Context, image, containerRuntime string, j *job,
 
 	cmd := exec.CommandContext(ctx, "docker", dockerArgs(name, image, containerRuntime, j.containerMemoryKb())...)
 	cmd.Stdin = bytes.NewReader(body)
-	var stdout, stderr bytes.Buffer
+	// No more than an answer can be, whatever the container writes
+	stdout, stderr := capped{limit: j.longestAnswer()}, capped{limit: 64 << 10}
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
@@ -175,6 +181,17 @@ func runInContainer(ctx context.Context, image, containerRuntime string, j *job,
 		return nil, errors.New(answer.Error.Message)
 	}
 	return &answer.Result, nil
+}
+
+// capped keeps the first `limit` bytes it's given, and drops the rest
+type capped struct {
+	bytes.Buffer
+	limit int
+}
+
+func (c *capped) Write(data []byte) (int, error) {
+	c.Buffer.Write(data[:min(len(data), max(0, c.limit-c.Len()))])
+	return len(data), nil
 }
 
 func truncate(text string, n int) string {

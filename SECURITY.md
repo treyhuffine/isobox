@@ -11,7 +11,7 @@ Use GitHub's private vulnerability reporting: open this repository's **Security*
 ## What counts
 
 - A program that escapes its container, or reaches the network, the host, or another run.
-- A program that gets past its CPU, wall-clock, memory, output or process limits.
+- A program that gets past its CPU, wall-clock, memory, output or process limits, as [docs/api.md](docs/api.md) describes them.
 - Running code without the service's secret, or reading another caller's runs.
 - Anything in the Cloudflare Worker, the agent or the dispatcher that lets a request do more than [docs/api.md](docs/api.md) says it can.
 
