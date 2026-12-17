@@ -34,6 +34,11 @@ export class GoRunner extends LanguageContainer {}
 export class KotlinRunner extends LanguageContainer {}
 export class SwiftRunner extends LanguageContainer {}
 export class RustRunner extends LanguageContainer {}
+export class CRunner extends LanguageContainer {}
+export class SqlRunner extends LanguageContainer {}
+export class PhpRunner extends LanguageContainer {}
+export class RubyRunner extends LanguageContainer {}
+export class BashRunner extends LanguageContainer {}
 
 type Env = {
   RUNNER_SERVICE_SECRET: string;

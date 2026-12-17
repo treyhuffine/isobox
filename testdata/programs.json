@@ -33,5 +33,30 @@
     "language": "kotlin",
     "name": "a package",
     "source": "package com.example.app\n\nclass Account(val balance: Int)\n\nfun main() {\n    println(\"ran\")\n}\n"
+  },
+  {
+    "language": "c",
+    "name": "a function declared without its parameters",
+    "source": "#include <math.h>\n#include <stdio.h>\n\ndouble half();\n\nint main() {\n    if (half(sqrt(16.0)) == 2) puts(\"ran\");\n}\n\ndouble half(double n) { return n / 2; }\n"
+  },
+  {
+    "language": "sql",
+    "name": "math, JSON and full-text search",
+    "source": "CREATE VIRTUAL TABLE notes USING fts5(body);\nINSERT INTO notes VALUES ('ran'), ('walked');\nSELECT body FROM notes WHERE notes MATCH 'ran' AND sqrt(16) = 4 AND json_extract('{\"a\": 1}', '$.a') = 1\n"
+  },
+  {
+    "language": "php",
+    "name": "big numbers and other languages",
+    "source": "<?php\n$sum = bcadd(\"0.1\", \"0.2\", 1) . gmp_strval(gmp_pow(2, 70));\n$price = (new NumberFormatter(\"de_DE\", NumberFormatter::DECIMAL))->format(1234.5);\necho $sum === \"0.31180591620717411303424\" && $price === \"1.234,5\" ? \"ran\\n\" : \"$sum $price\\n\";\n"
+  },
+  {
+    "language": "bash",
+    "name": "opening its output by name",
+    "source": "printf r\nprintf a > /dev/stdout\nprintf n | tee /dev/stderr\necho\n"
+  },
+  {
+    "language": "bash",
+    "name": "the GNU tools",
+    "source": "[ \"$(date -u -d \"2026-01-31 +1 day\" +%F)\" = 2026-02-01 ] && echo '{\"a\": \"ran\"}' | jq -r .a | grep -oP \"r\\w+\"\n"
   }
 ]
