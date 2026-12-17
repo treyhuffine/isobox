@@ -5,7 +5,8 @@ A language is one entry in `languages.json` and one line in the Cloudflare Worke
 1. **The entry.** Under `languages`, add an id (lowercase letters only) with:
 
    - `name`, and `version`: what `GET /v1/languages` shows.
-   - `image`: the language's current stable release, as an official image pinned to its exact tag. If no official image fits, add `images/<id>/Dockerfile` and set `build` to that folder and `image` to the tag it builds (`runner-base/<id>:<version>`). Use your own image to install what most programs need, or to precompile what every compile would redo (the C++ and Go images do).
+   - `image`: the language's current stable release, as an official image pinned to its exact tag. If no official image fits, add `images/<id>/Dockerfile` and set `build` to that folder and `image` to the tag it builds (`runner-base/<id>:<version>`). Use your own image to install what most programs need, or to precompile what every compile would redo (the C++, Go and Python images do).
+   - `packages`, if your image installs any: their names and versions.
    - `sourceFile`, `compile` (if it compiles) and `run`: how a program compiles and runs, in its folder. `run` is exec'd, so it must be one command.
    - `compileMemoryKb`, if the compiler needs more memory than programs get (the JVM, `rustc`).
    - `limits`: `cpuSeconds`, `wallSeconds` and `memoryKb` defaults. Interpreted languages get 256 MB, the JVM 512 MB.

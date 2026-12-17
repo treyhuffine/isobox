@@ -399,7 +399,41 @@ func TestTheLanguageTable(t *testing.T) {
 	if strings.Contains(string(list), `"image"`) || !strings.Contains(string(list), `"id":"python"`) {
 		t.Fatalf("GET /v1/languages should list languages without their images: %s", list)
 	}
-	if !strings.Contains(string(list), `"compileCommand":null`) || !strings.Contains(string(list), `"outputKb":1024`) {
+	if !strings.Contains(string(list), `"compileCommand":null`) || !strings.Contains(string(list), `"outputKb":1024`) ||
+		!strings.Contains(string(list), `"packages":{}`) || !strings.Contains(string(list), `"numpy":"`) {
 		t.Fatalf("GET /v1/languages should give every field: %s", list)
+	}
+}
+
+// What languages.json says a Python program can import is what its image
+// installs: every package asked for in requirements.in, at the version
+// requirements.txt pins
+func TestThePythonPackages(t *testing.T) {
+	read := func(name string) []string {
+		data, err := os.ReadFile("../images/python/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Split(string(data), "\n")
+	}
+	pinned := map[string]string{}
+	for _, line := range read("requirements.txt") {
+		if name, version, ok := strings.Cut(line, "=="); ok {
+			pinned[name] = firstField(version)
+		}
+	}
+	listed := runner.Lookup("python").Packages
+	asked := 0
+	for _, name := range read("requirements.in") {
+		if name == "" || strings.HasPrefix(name, "#") {
+			continue
+		}
+		asked++
+		if listed[name] == "" || listed[name] != pinned[name] {
+			t.Errorf("%s is %q in languages.json and %q in requirements.txt", name, listed[name], pinned[name])
+		}
+	}
+	if asked == 0 || asked != len(listed) {
+		t.Errorf("languages.json lists %d packages, and requirements.in asks for %d", len(listed), asked)
 	}
 }

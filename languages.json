@@ -1,5 +1,5 @@
 {
-  "release": 2,
+  "release": 3,
   "defaultOutputKb": 1024,
   "maxLimits": { "cpuSeconds": 30, "wallSeconds": 60, "memoryKb": 2048000, "outputKb": 8192 },
   "languages": {
@@ -26,7 +26,20 @@
     "python": {
       "name": "Python",
       "version": "Python 3.14.8",
-      "image": "python:3.14.8-slim",
+      "image": "runner-base/python:3.14.8-1",
+      "build": "python",
+      "packages": {
+        "beautifulsoup4": "4.15.0",
+        "lxml": "6.2.1",
+        "numpy": "2.5.5",
+        "openpyxl": "3.1.5",
+        "pandas": "3.1.2",
+        "pillow": "13.0.0",
+        "pyyaml": "6.0.5",
+        "scikit-learn": "1.10.0",
+        "scipy": "1.18.1",
+        "sympy": "1.14.0"
+      },
       "sourceFile": "script.py",
       "run": "python3 script.py",
       "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 256000 },

@@ -98,7 +98,7 @@ A `code` never changes meaning, so check that in your program. `message` is for 
 
 ## What a program can use
 
-- **Its language's standard library.** There are no packages to import yet.
+- **Its language's standard library,** and in Python these packages: beautifulsoup4, lxml, numpy, openpyxl, pandas, pillow, pyyaml, scikit-learn, scipy and sympy. `GET /v1/languages` gives their versions. There's no network to install others from.
 - **No network.** It can't reach the internet, your servers or other runs.
 - **A folder of its own,** which it starts in, and `/tmp`. Both are gone when the run is.
 - **At most 256 processes and threads.**
@@ -115,7 +115,7 @@ Each language has its own file name and commands, which `GET /v1/languages` list
 
 ## List the languages
 
-`GET /v1/languages` lists each language's id, name, version, file name, commands and default limits, and a hello-world program that reads a name from its input. It needs no key.
+`GET /v1/languages` lists each language's id, name, version, file name, commands, default limits and packages, and a hello-world program that reads a name from its input. It needs no key.
 
 ## Health
 

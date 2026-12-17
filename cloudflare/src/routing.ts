@@ -23,7 +23,10 @@ export const languageList = () => ({
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([id, entry]) => {
       const { name, version, sourceFile, run, limits, hello } = entry as Entry;
-      const compile = (entry as { compile?: string }).compile;
+      const { compile, packages } = entry as {
+        compile?: string;
+        packages?: Record<string, string>;
+      };
       return {
         id,
         name,
@@ -32,6 +35,7 @@ export const languageList = () => ({
         compileCommand: compile ?? null,
         runCommand: run,
         limits: { outputKb: table.defaultOutputKb, ...limits },
+        packages: packages ?? {},
         hello,
       };
     }),

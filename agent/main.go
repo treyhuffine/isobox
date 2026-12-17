@@ -178,15 +178,20 @@ type languageInfo struct {
 	CompileCommand *string       `json:"compileCommand"`
 	RunCommand     string        `json:"runCommand"`
 	Limits         runner.Limits `json:"limits"`
-	Hello          string        `json:"hello"`
+	// Empty when there's only the standard library
+	Packages map[string]string `json:"packages"`
+	Hello    string            `json:"hello"`
 }
 
 func languageList(languages []*runner.Language) map[string][]languageInfo {
 	list := []languageInfo{}
 	for _, l := range languages {
-		info := languageInfo{l.ID, l.Name, l.Version, l.SourceFile, nil, l.Run, l.Limits, l.Hello}
+		info := languageInfo{l.ID, l.Name, l.Version, l.SourceFile, nil, l.Run, l.Limits, map[string]string{}, l.Hello}
 		if l.Compile != "" {
 			info.CompileCommand = &l.Compile
+		}
+		if l.Packages != nil {
+			info.Packages = l.Packages
 		}
 		list = append(list, info)
 	}

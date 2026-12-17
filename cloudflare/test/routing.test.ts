@@ -29,6 +29,8 @@ test('lists the languages without their images', () => {
     memoryKb: 256000,
     outputKb: 1024,
   });
+  assert.ok(python?.packages.numpy);
+  assert.deepEqual(languages.find((language) => language.id === 'go')?.packages, {});
   assert.equal('image' in (python || {}), false);
   assert.ok(languages.find((language) => language.id === 'java')?.compileCommand);
 });
