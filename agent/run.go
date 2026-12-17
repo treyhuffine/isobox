@@ -71,8 +71,12 @@ type step struct {
 	stdin          *os.File
 	stdout, stderr *os.File
 	timeout        time.Duration
-	// What to end it for going over, while it runs. 0 means unwatched.
-	memoryKb, outputKb int
+	// How much to keep of what it prints
+	outputKb int
+	// Whether to end it for printing more than that, or holding more memory
+	// than memoryKb
+	watched  bool
+	memoryKb int
 }
 
 // ending is how a step's command ended
@@ -83,6 +87,48 @@ type ending struct {
 	wall        time.Duration
 	timedOut    bool
 	outOfMemory bool
+}
+
+// printer is where a command prints: a pipe, whose contents the agent copies
+// to a file. The command isn't given the file itself, because opening it again
+// by name (echo oops > /dev/stderr) would empty it.
+type printer struct {
+	read, write *os.File
+	copied      chan struct{}
+}
+
+func printTo(file *os.File, limitKb int) (*printer, error) {
+	read, write, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	// So that nobody can open it by name. An agent that isn't root already is
+	// nobody, and where pipes can't be changed (gVisor) it has to be.
+	if err := write.Chmod(0o666); err != nil && runsAsNobody() {
+		read.Close()
+		write.Close()
+		return nil, err
+	}
+	p := &printer{read: read, write: write, copied: make(chan struct{})}
+	go func() {
+		defer close(p.copied)
+		// What's past the limit is read too, and dropped, so that a command
+		// nobody is watching can finish
+		if _, err := io.CopyN(file, read, int64(limitKb)<<10); err == nil {
+			io.Copy(io.Discard, read)
+		}
+	}()
+	return p, nil
+}
+
+// finish waits until everything printed is in the file. The command has ended
+// and so has its group, so that's at once, unless something left the group
+// and still holds the pipe.
+func (p *printer) finish() {
+	p.write.Close()
+	p.read.SetReadDeadline(time.Now().Add(250 * time.Millisecond))
+	<-p.copied
+	p.read.Close()
 }
 
 // do runs a step's command in dir, as nobody when the agent is root, in a
@@ -98,7 +144,20 @@ func (j *job) do(ctx context.Context, dir string, s step) (ending, error) {
 	cmd := exec.Command("/bin/sh", append(args, "/bin/sh", "-c", s.command)...)
 	cmd.Dir = dir
 	cmd.Env = imageEnv()
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = s.stdin, s.stdout, s.stderr
+	cmd.Stdin = s.stdin
+	stdout, err := printTo(s.stdout, s.outputKb)
+	if err != nil {
+		return ending{}, err
+	}
+	defer stdout.finish()
+	stderr := stdout
+	if s.stderr != s.stdout {
+		if stderr, err = printTo(s.stderr, s.outputKb); err != nil {
+			return ending{}, err
+		}
+		defer stderr.finish()
+	}
+	cmd.Stdout, cmd.Stderr = stdout.write, stderr.write
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if runsAsNobody() {
 		cmd.SysProcAttr.Credential = &syscall.Credential{Uid: nobody, Gid: nobody}
@@ -129,12 +188,15 @@ func (j *job) do(ctx context.Context, dir string, s step) (ending, error) {
 				return
 			case <-ticker.C:
 			}
-			if s.memoryKb > 0 && memoryKb(pid) > s.memoryKb {
+			if !s.watched {
+				continue
+			}
+			if memoryKb(pid) > s.memoryKb {
 				tooBig.Store(true)
 				kill()
 				return
 			}
-			if s.outputKb > 0 && (full(s.stdout, s.outputKb) || full(s.stderr, s.outputKb)) {
+			if full(s.stdout, s.outputKb) || full(s.stderr, s.outputKb) {
 				kill()
 				return
 			}
@@ -317,12 +379,13 @@ func execute(ctx context.Context, j *job, processes int) (*Result, error) {
 
 	if j.compile != "" {
 		e, err := j.do(ctx, f.program, step{
-			command: j.compile,
-			limits:  sharedLimits(processes),
-			stdin:   files["empty"],
-			stdout:  files["compiler"],
-			stderr:  files["compiler"],
-			timeout: compileSeconds * time.Second,
+			command:  j.compile,
+			limits:   sharedLimits(processes),
+			stdin:    files["empty"],
+			stdout:   files["compiler"],
+			stderr:   files["compiler"],
+			timeout:  compileSeconds * time.Second,
+			outputKb: j.limits.OutputKb,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("can't compile the program: %w", err)
@@ -349,8 +412,9 @@ func execute(ctx context.Context, j *job, processes int) (*Result, error) {
 		stdout:   files["stdout"],
 		stderr:   files["stderr"],
 		timeout:  time.Duration(j.limits.WallSeconds) * time.Second,
-		memoryKb: j.limits.MemoryKb,
 		outputKb: j.limits.OutputKb,
+		watched:  true,
+		memoryKb: j.limits.MemoryKb,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("can't run the program: %w", err)

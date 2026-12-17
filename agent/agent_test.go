@@ -173,6 +173,28 @@ func TestAProgramCanOpenItsStreamsByName(t *testing.T) {
 	}
 }
 
+func TestOpeningAStreamByNameKeepsWhatWasPrinted(t *testing.T) {
+	source := `echo one; echo e1 > /dev/stderr; echo two > /dev/stdout; echo e2 > /dev/stderr; echo three`
+
+	res := mustRun(t, shell(""), &Request{Source: source}, 0)
+
+	if res.Status != "ok" || res.Stdout != "one\ntwo\nthree\n" || res.Stderr != "e1\ne2\n" {
+		t.Fatalf("got %+v", res)
+	}
+}
+
+func TestDoesntWaitForAProgramThatGotAway(t *testing.T) {
+	needLinux(t)
+	// setsid takes it out of the program's group, still holding its output
+	started := time.Now()
+
+	res := mustRun(t, shell(""), &Request{Source: `setsid sleep 5 & sleep 0.2; echo done`}, 0)
+
+	if res.Status != "ok" || res.Stdout != "done\n" || time.Since(started) > 2*time.Second {
+		t.Fatalf("took %s: %+v", time.Since(started), res)
+	}
+}
+
 func TestKeepsTheAgentsSecretsFromThePrograms(t *testing.T) {
 	t.Setenv("RUNNER_AGENT_SECRET", "s3cret")
 
