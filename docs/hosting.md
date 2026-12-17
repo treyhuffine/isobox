@@ -6,7 +6,7 @@ Two hosts are built in: Cloudflare Containers (`cloudflare/`), a VM per run with
 
 ## Cloudflare Containers
 
-Each run gets a fresh container, its own VM, with no internet access. The container is destroyed when the run is done. A cold start adds 1–3 seconds, sometimes more. If a container fails to start or its connection drops, the Worker tries the run once more in another container (`src/retry.ts`); a program that fails gets no second try, since that answer comes from the agent.
+Each run gets a fresh container, its own VM, with no internet access. The container is destroyed when the run is done. A cold start adds 1–3 seconds, sometimes more. If a container fails to start or its connection drops, the Worker tries the run once more in another container, unless it had been going for a minute (`src/retry.ts`); a program that fails gets no second try, since that answer comes from the agent.
 
 ### One-time setup
 

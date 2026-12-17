@@ -1,7 +1,7 @@
 {
-  "release": 3,
+  "release": 4,
   "defaultOutputKb": 1024,
-  "maxLimits": { "cpuSeconds": 30, "wallSeconds": 60, "memoryKb": 2048000, "outputKb": 8192 },
+  "maxLimits": { "cpuSeconds": 300, "wallSeconds": 300, "memoryKb": 2048000, "outputKb": 8192 },
   "languages": {
     "javascript": {
       "name": "JavaScript",

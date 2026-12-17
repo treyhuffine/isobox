@@ -6,7 +6,7 @@
       "language": "cpp",
       "source": "int main() {}",
       "stdin": "1 2\n",
-      "limits": { "cpuSeconds": 30, "wallSeconds": 60, "memoryKb": 2048000, "outputKb": 8192 },
+      "limits": { "cpuSeconds": 300, "wallSeconds": 300, "memoryKb": 2048000, "outputKb": 8192 },
       "env": { "GREETING": "hi", "_x1": "" },
       "sourceFile": "prog-1.cpp",
       "compileCommand": "g++ prog-1.cpp",
@@ -74,13 +74,13 @@
   },
   {
     "name": "too much CPU",
-    "body": { "language": "python", "source": "x", "limits": { "cpuSeconds": 31 } },
-    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 30" }
+    "body": { "language": "python", "source": "x", "limits": { "cpuSeconds": 301 } },
+    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 300" }
   },
   {
     "name": "too long",
-    "body": { "language": "python", "source": "x", "limits": { "wallSeconds": 61 } },
-    "error": { "code": "invalid_request", "message": "limits.wallSeconds must be a whole number from 1 to 60" }
+    "body": { "language": "python", "source": "x", "limits": { "wallSeconds": 301 } },
+    "error": { "code": "invalid_request", "message": "limits.wallSeconds must be a whole number from 1 to 300" }
   },
   {
     "name": "too much memory",
@@ -95,27 +95,27 @@
   {
     "name": "a limit of zero",
     "body": { "language": "python", "source": "x", "limits": { "cpuSeconds": 0 } },
-    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 30" }
+    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 300" }
   },
   {
     "name": "a negative limit",
     "body": { "language": "python", "source": "x", "limits": { "cpuSeconds": -1 } },
-    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 30" }
+    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 300" }
   },
   {
     "name": "a fraction of a limit",
     "body": { "language": "python", "source": "x", "limits": { "cpuSeconds": 1.5 } },
-    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 30" }
+    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 300" }
   },
   {
     "name": "an enormous limit",
     "body": { "language": "python", "source": "x", "limits": { "cpuSeconds": 1e300 } },
-    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 30" }
+    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 300" }
   },
   {
     "name": "a limit that isn't a number",
     "body": { "language": "python", "source": "x", "limits": { "cpuSeconds": "5" } },
-    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 30" }
+    "error": { "code": "invalid_request", "message": "limits.cpuSeconds must be a whole number from 1 to 300" }
   },
   { "name": "variables that aren't an object", "body": { "language": "python", "source": "x", "env": ["A=1"] }, "error": { "code": "invalid_request", "message": "env must be an object of strings" } },
   { "name": "a variable that isn't text", "body": { "language": "python", "source": "x", "env": { "A": 1 } }, "error": { "code": "invalid_request", "message": "env must be an object of strings" } },

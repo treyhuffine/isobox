@@ -103,12 +103,13 @@ func dispatchHandler(images map[string]string, secret string, concurrency int, r
 			return
 		}
 
-		result, err := run(r.Context(), plan(runner.Lookup(req.Language), req), body)
+		j := plan(runner.Lookup(req.Language), req)
+		result, err := run(r.Context(), j, body)
 		if err != nil {
 			writeProblem(w, runnerError("The run's container failed: %v", err))
 			return
 		}
-		writeJSON(w, http.StatusOK, result)
+		writeResult(w, j, result)
 	})
 	return mux
 }

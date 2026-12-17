@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -112,6 +113,16 @@ func writeJSON(w http.ResponseWriter, status int, value interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	writeValue(w, value)
+}
+
+// writeResult answers with what became of a job's program. The header is for a
+// caller that meters runs and doesn't want to read the whole answer: the
+// seconds the program ran, never more than it was allowed, since stopping one
+// takes a moment longer.
+func writeResult(w http.ResponseWriter, j *job, result *Result) {
+	ran := min(result.WallSeconds, float64(j.limits.WallSeconds))
+	w.Header().Set("X-Run-Seconds", strconv.FormatFloat(ran, 'f', -1, 64))
+	writeJSON(w, http.StatusOK, result)
 }
 
 func writeProblem(w http.ResponseWriter, p *Problem) {
@@ -263,7 +274,7 @@ func serveHandler(language *runner.Language, secret string, maxRuns int) http.Ha
 			writeProblem(w, runnerError("The runner failed: %v", err))
 			return
 		}
-		writeJSON(w, http.StatusOK, result)
+		writeResult(w, j, result)
 	})
 }
 
