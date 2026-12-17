@@ -33,13 +33,13 @@ On your own deployment, use its URL, and the secret you deployed it with as the 
 
 ### The request
 
-| Field      | What it is                                                                                                                                |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `language` | Required. `javascript`, `typescript`, `python`, `java`, `cpp`, `csharp`, `go`, `kotlin`, `swift` or `rust`                                |
-| `source`   | Required. The program, in one file. In Java, put `main` in a public class called `Main`. In Java and Kotlin, leave out the `package` line |
-| `stdin`    | What the program reads from its standard input                                                                                            |
-| `limits`   | Where to stop the program: any of the limits below                                                                                        |
-| `env`      | Environment variables, as an object of strings                                                                                            |
+| Field      | What it is                                                                                                 |
+| ---------- | ---------------------------------------------------------------------------------------------------------- |
+| `language` | Required. `javascript`, `typescript`, `python`, `java`, `cpp`, `csharp`, `go`, `kotlin`, `swift` or `rust` |
+| `source`   | Required. The program, in one file                                                                         |
+| `stdin`    | What the program reads from its standard input                                                             |
+| `limits`   | Where to stop the program: any of the limits below                                                         |
+| `env`      | Environment variables, as an object of strings                                                             |
 
 A request can be at most 8 MB. One with a field or a limit that isn't listed here is refused, so a misspelled name is an error rather than a surprise.
 

@@ -147,12 +147,8 @@ const build = (args) => {
 };
 
 // One hello program, in the image or through a service: its answer, or why not
-const hello = (language, url) => {
-  const request = JSON.stringify({
-    language,
-    source: LANGUAGES[language].hello,
-    stdin: 'world\n',
-  });
+const runProgram = (language, source, stdin, url) => {
+  const request = JSON.stringify({ language, source, stdin });
 
   if (!url) {
     const result = spawnSync(
@@ -201,20 +197,29 @@ const hello = (language, url) => {
   return result.stdout || result.stderr;
 };
 
+// Each language's hello, then the programs in testdata/programs.json, which
+// print "ran"
 const smoke = (args) => {
   const url = option(args, '--url', '');
-  const failed = chosen(args).filter((language) => {
+  const programs = JSON.parse(fs.readFileSync(path.join(ROOT, 'testdata/programs.json'), 'utf8'));
+  const checks = chosen(args).flatMap((language) => [
+    { language, name: 'hello', source: LANGUAGES[language].hello, expected: 'hello, world' },
+    ...programs
+      .filter((program) => program.language === language)
+      .map((program) => ({ ...program, expected: 'ran' })),
+  ]);
+  const failed = checks.filter(({ language, name, source, expected }) => {
     const started = Date.now();
-    const answer = hello(language, url);
+    const answer = runProgram(language, source, 'world\n', url);
     let response = {};
     try {
       response = JSON.parse(answer);
     } catch (error) {
       // reported below
     }
-    const ok = response.status === 'ok' && response.stdout.trim() === 'hello, world';
+    const ok = response.status === 'ok' && response.stdout.trim() === expected;
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${language} (${seconds} s)${ok ? '' : `: ${answer.trim()}`}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${language}: ${name} (${seconds} s)${ok ? '' : `: ${answer.trim()}`}`);
     return !ok;
   });
   return failed.length ? 1 : 0;
