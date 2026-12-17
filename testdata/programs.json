@@ -1,0 +1,37 @@
+[
+  {
+    "language": "java",
+    "name": "a public class with another name",
+    "source": "public class BankAccount {\n    public static void main(String[] args) { System.out.println(\"ran\"); }\n}\n"
+  },
+  {
+    "language": "java",
+    "name": "a package",
+    "source": "package com.example.bank;\n\nimport java.util.*;\n\npublic class BankAccount {\n    private final List<String> log = new ArrayList<>();\n\n    public static void main(String[] args) { System.out.println(\"ran\"); }\n}\n"
+  },
+  {
+    "language": "java",
+    "name": "no public class, and main in the second",
+    "source": "class Node {\n    String main = \"root\";\n}\n\nclass App {\n    public static void main(String[] args) { System.out.println(\"ran\"); }\n}\n"
+  },
+  {
+    "language": "java",
+    "name": "a class that calls another's main",
+    "source": "class Helper {\n    static void go() { App.main(null); }\n}\n\nclass App {\n    public static void main(String[] args) { System.out.println(\"ran\"); }\n}\n"
+  },
+  {
+    "language": "java",
+    "name": "no class at all",
+    "source": "void main() {\n    IO.println(\"ran\");\n}\n"
+  },
+  {
+    "language": "java",
+    "name": "a nested public class",
+    "source": "class Main {\n    public static class Node { }\n\n    public static void main(String[] args) { System.out.println(\"ran\"); }\n}\n"
+  },
+  {
+    "language": "kotlin",
+    "name": "a package",
+    "source": "package com.example.app\n\nclass Account(val balance: Int)\n\nfun main() {\n    println(\"ran\")\n}\n"
+  }
+]

@@ -1,0 +1,39 @@
+#!/bin/sh
+# Compiles Main.java, and writes the class to start to .main-class.
+#
+# javac insists that a public class is in a file of the same name, and java
+# has to be told a class's package. A request has neither, so both come from
+# the source. These read it line by line rather than parse it: an odd layout
+# at worst gets javac's own message, as it would without them.
+
+# The public class, if it isn't Main
+name=$(sed -nE 's/^public[[:space:]]+((abstract|final|sealed|non-sealed|strictfp)[[:space:]]+)*(class|record|enum|interface)[[:space:]]+([A-Za-z_$][A-Za-z0-9_$]*).*/\4/p' Main.java | head -n 1)
+file=Main.java
+if [ -n "$name" ] && [ "$name" != Main ]; then
+  file=$name.java
+  mv Main.java "$file"
+fi
+
+javac -J-Xmx512m -J-XX:+UseSerialGC -J-XX:TieredStopAtLevel=1 \
+  -encoding UTF-8 -nowarn -Xmaxerrs 20 -d . "$file" || exit
+
+package=$(sed -nE 's/^[[:space:]]*package[[:space:]]+([A-Za-z_$][A-Za-z0-9_$.]*)[[:space:]]*;.*/\1/p' "$file" | head -n 1)
+folder=$(printf %s "$package" | tr . /)
+
+# Whether a class mentions "main" at all, which is quick, and whether it has a
+# main method, which takes javap a third of a second
+may_start() { LC_ALL=C grep -aqP '\x01\x00\x04main' "${folder:+$folder/}$1.class" 2>/dev/null; }
+can_start() { javap -cp . -p "${package:+$package.}$1" 2>/dev/null | grep -qE ' main\((java\.lang\.String\[\])?\)'; }
+
+# The public class or Main, if it has a main method, and otherwise the first
+# class in the file that does
+main=${name:-Main}
+if ! may_start "$main"; then
+  for class in $(sed -nE 's/^((public|abstract|final|sealed|non-sealed|strictfp)[[:space:]]+)*(class|record|enum|interface)[[:space:]]+([A-Za-z_$][A-Za-z0-9_$]*).*/\4/p' "$file"); do
+    if may_start "$class" && can_start "$class"; then
+      main=$class
+      break
+    fi
+  done
+fi
+echo "${package:+$package.}$main" > .main-class

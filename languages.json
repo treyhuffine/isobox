@@ -48,10 +48,11 @@
     "java": {
       "name": "Java",
       "version": "Java 25 (Temurin 25.0.4.1)",
-      "image": "eclipse-temurin:25.0.4.1_1-jdk-noble",
+      "image": "runner-base/java:25.0.4.1-1",
+      "build": "java",
       "sourceFile": "Main.java",
-      "compile": "javac -J-Xmx512m -J-XX:+UseSerialGC -J-XX:TieredStopAtLevel=1 -encoding UTF-8 -nowarn -Xmaxerrs 20 Main.java",
-      "run": "java -Xmx256m -Xss8m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:-UsePerfData Main",
+      "compile": "compile-java",
+      "run": "java -Xmx256m -Xss8m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:-UsePerfData $(cat .main-class 2>/dev/null || echo Main)",
       "compileMemoryKb": 1024000,
       "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 512000 },
       "hello": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"hello, \" + new Scanner(System.in).nextLine());\n    }\n}\n"
@@ -106,7 +107,7 @@
       "build": "kotlin",
       "sourceFile": "Main.kt",
       "compile": "kotlinc-aot -nowarn -no-reflect -Xdisable-default-scripting-plugin -d . Main.kt",
-      "run": "java -Xmx256m -Xss8m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:-UsePerfData -cp /opt/kotlinc/lib/kotlin-stdlib.jar:. MainKt",
+      "run": "java -Xmx256m -Xss8m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:-UsePerfData -cp /opt/kotlinc/lib/kotlin-stdlib.jar:. $(find . -name MainKt.class | sed 's|^\\./||; s|/|.|g; s|\\.class$||' | grep . || echo MainKt)",
       "compileMemoryKb": 1024000,
       "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 512000 },
       "cloudflare": { "vcpu": 2 },

@@ -11,7 +11,7 @@ A language is one entry in `languages.json` and one line in the Cloudflare Worke
    - `compileMemoryKb`, if the compiler needs more memory than programs get (the JVM, `rustc`).
    - `limits`: `cpuSeconds`, `wallSeconds` and `memoryKb` defaults. Interpreted languages get 256 MB, the JVM 512 MB.
    - `cloudflare`, if the container needs more than 1 vCPU or 4 GB of disk (`{ "vcpu": 2 }`, `{ "diskMb": 6000 }`).
-   - `hello`: a program that reads a name on stdin and prints `hello, <name>`. The smoke test runs it.
+   - `hello`: a program that reads a name on stdin and prints `hello, <name>`. The smoke test runs it, and any programs of its own in `testdata/programs.json`.
 
 2. **The Worker.** Export a container class for it in `cloudflare/src/index.ts`, next to the others (`export class ElixirRunner extends LanguageContainer {}`). The Worker's tests check every language has one, and `deploy.js` gives it a Cloudflare migration of its own.
 
