@@ -51,7 +51,7 @@
     "body": { "language": "cobol", "source": "x" },
     "error": {
       "code": "unknown_language",
-      "message": "language must be one of cpp, csharp, go, java, javascript, kotlin, python, rust, swift, typescript"
+      "message": "language must be one of bash, c, cpp, csharp, go, java, javascript, kotlin, php, python, ruby, rust, sql, swift, typescript"
     }
   },
   {
@@ -59,7 +59,7 @@
     "body": { "language": "constructor", "source": "x" },
     "error": {
       "code": "unknown_language",
-      "message": "language must be one of cpp, csharp, go, java, javascript, kotlin, python, rust, swift, typescript"
+      "message": "language must be one of bash, c, cpp, csharp, go, java, javascript, kotlin, php, python, ruby, rust, sql, swift, typescript"
     }
   },
   { "name": "no source", "body": { "language": "python" }, "error": { "code": "invalid_request", "message": "source is required" } },

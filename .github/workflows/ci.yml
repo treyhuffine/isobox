@@ -1,7 +1,7 @@
 name: CI
 
 on:
-  # Docs alone don't need ten images built
+  # Docs alone don't need fifteen images built
   push:
     branches: [main]
     paths-ignore: ['**.md']
@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript, typescript, python, java, cpp, csharp, go, kotlin, swift, rust]
+        language: [javascript, typescript, python, java, cpp, csharp, go, kotlin, swift, rust, c, sql, php, ruby, bash]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1,5 +1,5 @@
 {
-  "release": 4,
+  "release": 5,
   "defaultOutputKb": 1024,
   "maxLimits": { "cpuSeconds": 300, "wallSeconds": 300, "memoryKb": 2048000, "outputKb": 8192 },
   "languages": {
@@ -135,6 +135,56 @@
       "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 512000 },
       "cloudflare": { "diskMb": 6000 },
       "hello": "use std::io;\n\nfn main() {\n    let mut name = String::new();\n    io::stdin().read_line(&mut name).unwrap();\n    println!(\"hello, {}\", name.trim());\n}\n"
+    },
+    "c": {
+      "name": "C",
+      "version": "GCC 16.2.0 (C17)",
+      "image": "gcc:16.2.0",
+      "sourceFile": "main.c",
+      "compile": "gcc -std=gnu17 -O0 -fmax-errors=20 -fdiagnostics-plain-output -fdiagnostics-column-unit=byte -o main main.c -lm",
+      "run": "./main",
+      "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 256000 },
+      "cloudflare": { "diskMb": 6000 },
+      "hello": "#include <stdio.h>\n\nint main(void) {\n    char name[100];\n    fgets(name, sizeof name, stdin);\n    printf(\"hello, %s\", name);\n}\n"
+    },
+    "sql": {
+      "name": "SQL",
+      "version": "SQLite 3.55.0",
+      "image": "runner-base/sql:3.55.0",
+      "build": "sql",
+      "sourceFile": "script.sql",
+      "run": "sqlite3 -batch -bail :memory: '.read script.sql'",
+      "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 256000 },
+      "hello": "SELECT 'hello, ' || rtrim(CAST(readfile('/dev/stdin') AS TEXT), char(10));\n"
+    },
+    "php": {
+      "name": "PHP",
+      "version": "PHP 8.5.14",
+      "image": "runner-base/php:8.5.14-1",
+      "build": "php",
+      "sourceFile": "script.php",
+      "run": "php script.php",
+      "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 256000 },
+      "hello": "<?php\n$name = trim(fgets(STDIN));\necho \"hello, $name\\n\";\n"
+    },
+    "ruby": {
+      "name": "Ruby",
+      "version": "Ruby 4.0.10",
+      "image": "ruby:4.0.10-slim",
+      "sourceFile": "script.rb",
+      "run": "ruby script.rb",
+      "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 256000 },
+      "hello": "puts \"hello, #{gets.chomp}\"\n"
+    },
+    "bash": {
+      "name": "Bash",
+      "version": "Bash 5.3.20",
+      "image": "runner-base/bash:5.3.20-1",
+      "build": "bash",
+      "sourceFile": "script.sh",
+      "run": "bash script.sh",
+      "limits": { "cpuSeconds": 5, "wallSeconds": 10, "memoryKb": 256000 },
+      "hello": "read -r name\necho \"hello, $name\"\n"
     }
   }
 }

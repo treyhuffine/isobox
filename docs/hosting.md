@@ -10,7 +10,7 @@ Each run gets a fresh container, its own VM, with no internet access. The contai
 
 ### One-time setup
 
-You need Node.js 24 and Docker running on the computer you deploy from, with about 30 GB free: it builds all ten images.
+You need Node.js 24 and Docker running on the computer you deploy from, with about 35 GB free: it builds all fifteen images.
 
 1. In the Cloudflare dashboard, switch to the account the runner will live in. A runner that strangers call belongs in an account of its own: if one of them abuses it and Cloudflare suspends the account, nothing else goes down with it.
 2. **Workers & Pages → Plans:** subscribe to Workers Paid ($5/month). Containers need it.
@@ -48,7 +48,7 @@ Builds on an ARM Mac go through emulation, which is slow the first time; layers 
 
 ### Limits and costs
 
-Cloudflare allows 50 GB of images per account, and the ten languages take about 14 GB, so an account holds about 30–40 languages; if a redeploy runs short, list them with `npx wrangler containers images list` and delete old ones with `npx wrangler containers images delete <image>`. `RUNNER_MAX_INSTANCES` (default 20) caps the containers running at once per language. Billing is per 10 ms while a container runs: memory and disk for the whole time, CPU only while it's busy. A run keeps its container about 5 s and uses about 2 s of CPU, so it costs roughly $0.08 per 1,000 runs beyond what the $5 plan includes (about 6,000 runs a month).
+Cloudflare allows 50 GB of images per account, and the fifteen languages take about 16 GB; if a redeploy runs short, list them with `npx wrangler containers images list` and delete old ones with `npx wrangler containers images delete <image>`. `RUNNER_MAX_INSTANCES` (default 20) caps the containers running at once per language. Billing is per 10 ms while a container runs: memory and disk for the whole time, CPU only while it's busy. A run keeps its container about 5 s and uses about 2 s of CPU, so it costs roughly $0.08 per 1,000 runs beyond what the $5 plan includes (about 6,000 runs a month).
 
 ## A Docker host (a VPS)
 
@@ -57,7 +57,7 @@ The agent's `dispatch` mode serves the same API on any machine with Docker, a Ma
 Plain Docker is enough to run it. If strangers will send you code, [add gVisor](#add-gvisor-for-strangers-code) as well.
 
 1. Install Docker (with its buildx plugin) and Node.js 24.
-2. Clone this repo and build the images: `node scripts/images.js build`, or name the languages you want. All ten take about 14 GB, and building them needs about 30 GB free.
+2. Clone this repo and build the images: `node scripts/images.js build`, or name the languages you want. All fifteen take about 16 GB, and building them needs about 35 GB free.
 3. Run the dispatcher behind HTTPS (a reverse proxy such as Caddy), with a secret:
 
    ```bash

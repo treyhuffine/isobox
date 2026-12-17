@@ -35,7 +35,7 @@ On your own deployment, use its URL, and the secret you deployed it with as the 
 
 | Field      | What it is                                                                                                 |
 | ---------- | ---------------------------------------------------------------------------------------------------------- |
-| `language` | Required. `javascript`, `typescript`, `python`, `java`, `cpp`, `csharp`, `go`, `kotlin`, `swift` or `rust` |
+| `language` | Required. `javascript`, `typescript`, `python`, `java`, `cpp`, `csharp`, `go`, `kotlin`, `swift`, `rust`, `c`, `sql`, `php`, `ruby` or `bash` |
 | `source`   | Required. The program, in one file                                                                         |
 | `stdin`    | What the program reads from its standard input                                                             |
 | `limits`   | Where to stop the program: any of the limits below                                                         |
@@ -101,6 +101,8 @@ A `code` never changes meaning, so check that in your program. `message` is for 
 ## What a program can use
 
 - **Its language's standard library,** and in Python these packages: beautifulsoup4, lxml, numpy, openpyxl, pandas, pillow, pyyaml, scikit-learn, scipy and sympy. `GET /v1/languages` gives their versions. There's no network to install others from.
+- **In PHP,** the bcmath, gmp and intl extensions, as well as the usual ones. **In Bash,** the GNU tools, `jq` and `bc`.
+- **In SQL,** an empty SQLite database. `.mode csv` then `.import /dev/stdin people` makes a table of the CSV in `stdin`, and `.mode json` prints the answer as JSON. It stops at the first statement that fails.
 - **No network.** It can't reach the internet, your servers or other runs.
 - **A folder of its own,** which it starts in, and `/tmp`. Both are gone when the run is.
 - **At most 256 processes and threads.**

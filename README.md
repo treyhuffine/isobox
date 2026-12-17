@@ -21,7 +21,7 @@ curl https://api.isobox.ai/v1/run \
 }
 ```
 
-- **Ten languages, kept current:** JavaScript, TypeScript, Python, Java, C++, C#, Go, Kotlin, Swift and Rust.
+- **Fifteen languages, kept current:** JavaScript, TypeScript, Python, Java, C, C++, C#, Go, Kotlin, Swift, Rust, PHP, Ruby, Bash and SQL.
 - **Python with the packages people use:** numpy, pandas, scipy, scikit-learn and [six more](docs/api.md#what-a-program-can-use).
 - **One request, one answer.** No queue to poll. The `status` says in a word what became of the program: `ok`, `failed`, `compile_error`, `timed_out`, `out_of_memory` or `output_limit`.
 - **Yours to host.** On Cloudflare, every run gets its own VM, for $5 a month plus about $0.08 per 1,000 runs. Or use any server with Docker.
@@ -46,7 +46,7 @@ curl http://127.0.0.1:8787/v1/run \
   -d '{"language": "python", "source": "import pandas as pd\nprint(pd.Series([1, 2, 3]).mean())"}'
 ```
 
-Add more languages to the `build` command, or leave them all out to build all ten (about 14 GB).
+Add more languages to the `build` command, or leave them all out to build all fifteen (about 16 GB).
 
 ## Put it to work
 
