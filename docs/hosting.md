@@ -10,6 +10,8 @@ Each run gets a fresh container, its own VM, with no internet access. The contai
 
 ### One-time setup
 
+You need Node.js 24 and Docker running on the computer you deploy from, with about 30 GB free: it builds all ten images.
+
 1. In the Cloudflare dashboard, switch to the account the runner will live in. A runner that strangers call belongs in an account of its own: if one of them abuses it and Cloudflare suspends the account, nothing else goes down with it.
 2. **Workers & Pages → Plans:** subscribe to Workers Paid ($5/month). Containers need it.
 3. **Workers & Pages:** if asked, choose a `workers.dev` subdomain.
@@ -46,7 +48,7 @@ Builds on an ARM Mac go through emulation, which is slow the first time; layers 
 
 ### Limits and costs
 
-Cloudflare allows 50 GB of images per account, and the ten languages take about 14 GB, so an account holds about 30–40 languages; delete old versions with `npx wrangler containers delete` if a redeploy runs short. `RUNNER_MAX_INSTANCES` (default 20) caps the containers running at once per language. Billing is per 10 ms while a container runs: memory and disk for the whole time, CPU only while it's busy. A run keeps its container about 5 s and uses about 2 s of CPU, so it costs roughly $0.08 per 1,000 runs beyond what the $5 plan includes (about 6,000 runs a month).
+Cloudflare allows 50 GB of images per account, and the ten languages take about 14 GB, so an account holds about 30–40 languages; if a redeploy runs short, list them with `npx wrangler containers images list` and delete old ones with `npx wrangler containers images delete <image>`. `RUNNER_MAX_INSTANCES` (default 20) caps the containers running at once per language. Billing is per 10 ms while a container runs: memory and disk for the whole time, CPU only while it's busy. A run keeps its container about 5 s and uses about 2 s of CPU, so it costs roughly $0.08 per 1,000 runs beyond what the $5 plan includes (about 6,000 runs a month).
 
 ## A Docker host (a VPS)
 
@@ -54,15 +56,33 @@ The agent's `dispatch` mode serves the same API on any Linux machine with Docker
 
 Use [gVisor](https://gvisor.dev) on a public server: plain containers share the host's kernel, and gVisor puts a user-space kernel in between.
 
-1. Install Docker and gVisor (`runsc`), and register it as a Docker runtime (`runsc install`, then restart Docker).
-2. Clone this repo and build the images: `node scripts/images.js build`.
+1. Install Docker (with its buildx plugin), Node.js 24 and gVisor (`runsc`), and register gVisor as a Docker runtime (`runsc install`, then restart Docker).
+2. Clone this repo and build the images: `node scripts/images.js build`, or name the languages you want. All ten take about 14 GB, and building them needs about 30 GB free.
 3. Run the dispatcher behind HTTPS (a reverse proxy such as Caddy), with a secret:
 
    ```bash
-   RUNNER_SERVICE_SECRET=<secret> node scripts/images.js dispatch --addr 127.0.0.1:8787 --runtime runsc
+   RUNNER_SERVICE_SECRET=<secret> node scripts/images.js dispatch --runtime runsc
    ```
 
-   Keep it running with systemd or similar. `--concurrency` caps runs at once; it defaults to the number of CPUs.
+   It listens on `127.0.0.1:8787`, which only this machine can reach. `--concurrency` caps runs at once, and defaults to the number of CPUs. To keep it running with systemd, put `RUNNER_SERVICE_SECRET=<secret>` in `/etc/isobox.env`, and this in `/etc/systemd/system/isobox.service`:
+
+   ```ini
+   [Unit]
+   Description=Isobox
+   Requires=docker.service
+   After=docker.service
+
+   [Service]
+   WorkingDirectory=/opt/isobox
+   EnvironmentFile=/etc/isobox.env
+   ExecStart=/usr/bin/node scripts/images.js dispatch --runtime runsc
+   Restart=always
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   Then check it with `RUNNER_SERVICE_SECRET=<secret> node scripts/check-sandbox.js http://127.0.0.1:8787`, which sends it hostile programs (it needs Python's image).
 
 4. Point callers at it.
 
@@ -70,13 +90,17 @@ A small VPS (about €5–15 a month) handles far more runs than Cloudflare does
 
 ## Other hosts
 
-Anything that runs a container per request can host the images in `serve` mode (`ENTRYPOINT runner-agent serve`, port 8080). For example, Google Cloud Run (with one request per instance), Fly.io Machines, or AWS ECS or Lambda container images. `serve` handles one run and then refuses more (`--max-runs`), so a host that reuses containers must start a new one per run, or every run after the first fails.
+Any host that starts a new container for every run can use the images in `serve` mode: `runner-agent serve`, on port 8080. The agent limits the program, and these three are the host's to do:
 
-Push the images from `node scripts/images.js build --platform linux/amd64` to the host's registry. `node scripts/images.js list` lists their tags. Then put a small router in front, as the Cloudflare Worker is: it checks the secret, and sends each `POST /v1/run` on, as it is, to a container of the `language` in its body.
+1. **Block the container's network.** The agent doesn't. Without this a program can reach the internet, and on many clouds the metadata service that hands out your credentials.
+2. **Start a container for each run, and destroy it afterwards.** One runs a single program, then refuses any more.
+3. **Keep the port private.** Only your own router should reach it. It accepts any request unless you set `RUNNER_AGENT_SECRET`, which callers then send as their bearer token.
+
+Build the images with `node scripts/images.js build --platform linux/amd64`, and push the ones that `node scripts/images.js list --platform linux/amd64` names to the host's registry. The router in front does what the Cloudflare Worker does: it checks your callers' secret, and sends each `POST /v1/run` as it is to a container of the `language` in its body.
 
 ## Security
 
-- **Each run is a fresh container:** a VM on Cloudflare, and gVisor on a Docker host. Nothing a program leaves behind reaches the next one.
+- **Each run is a fresh container:** a VM on Cloudflare, and under gVisor on a Docker host that runs with `--runtime runsc`. Nothing a program leaves behind reaches the next one.
 - **Program limits:** programs run as `nobody`, with no network and no capabilities, and with limits on CPU time, wall-clock time, output size, processes and memory.
 - **The shared secret** keeps others from running code on your deployment. It's one secret for every caller; per-caller keys and quotas aren't built yet.
 - **Plain Docker isn't a sandbox for strangers' code:** containers share the host's kernel. Use gVisor (`--runtime runsc`) on any server that runs code from people you don't trust.

@@ -38,6 +38,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: node deploy.js --config
 
   images:
     # Each language's image, and its hello world through the dispatcher
@@ -60,3 +61,31 @@ jobs:
           node scripts/images.js dispatch --addr 127.0.0.1:8787 > dispatch.log 2>&1 &
           timeout 180 sh -c 'until curl -sf http://127.0.0.1:8787/health; do sleep 1; done' || { cat dispatch.log; exit 1; }
           node scripts/images.js smoke --url http://127.0.0.1:8787 ${{ matrix.language }}
+          if [ "${{ matrix.language }}" = python ]; then node scripts/check-sandbox.js http://127.0.0.1:8787; fi
+
+  gvisor:
+    # The setup docs/hosting.md recommends for a public server, under attack
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install gVisor
+        run: |
+          curl -fsSL https://gvisor.dev/archive.key | sudo gpg --dearmor -o /usr/share/keyrings/gvisor.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/gvisor.gpg] https://storage.googleapis.com/gvisor/releases release main" |
+            sudo tee /etc/apt/sources.list.d/gvisor.list
+          sudo apt-get update
+          sudo apt-get install -y runsc
+          sudo runsc install
+          sudo systemctl restart docker
+      - run: node scripts/images.js build python javascript
+      - name: Through the dispatcher
+        env:
+          RUNNER_SERVICE_SECRET: ci-secret
+        run: |
+          node scripts/images.js dispatch --runtime runsc > dispatch.log 2>&1 &
+          timeout 180 sh -c 'until curl -sf http://127.0.0.1:8787/health; do sleep 1; done' || { cat dispatch.log; exit 1; }
+          node scripts/images.js smoke --url http://127.0.0.1:8787 python javascript
+          node scripts/check-sandbox.js http://127.0.0.1:8787

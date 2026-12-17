@@ -28,6 +28,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"runner"
 )
@@ -44,9 +45,11 @@ func main() {
 
 	switch os.Args[1] {
 	case "serve":
+		mustProtect()
 		reserveThreads()
 		serve(os.Args[2:])
 	case "once":
+		mustProtect()
 		reserveThreads()
 		os.Exit(once(os.Stdin, os.Stdout))
 	case "dispatch":
@@ -54,6 +57,13 @@ func main() {
 	default:
 		fmt.Fprintf(os.Stderr, "unknown mode %q\n", os.Args[1])
 		os.Exit(2)
+	}
+}
+
+// An agent that programs could reach into runs none
+func mustProtect() {
+	if err := protect(); err != nil {
+		log.Fatalf("can't keep programs out of the agent: %v", err)
 	}
 }
 
@@ -203,7 +213,11 @@ func languageList(languages []*runner.Language) map[string][]languageInfo {
 // program left behind may see the next one.
 func serveHandler(language *runner.Language, secret string, maxRuns int) http.Handler {
 	var mu sync.Mutex
-	runs := 0
+	var runs atomic.Int64
+	used := func() bool { return maxRuns > 0 && runs.Load() >= int64(maxRuns) }
+	refuse := func(w http.ResponseWriter) {
+		writeProblem(w, runnerError("This container has already run its program"))
+	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
@@ -217,6 +231,12 @@ func serveHandler(language *runner.Language, secret string, maxRuns int) http.Ha
 		}
 		if !authorized(r, secret) {
 			writeProblem(w, errUnauthorized)
+			return
+		}
+		// Before its body is read: this may be the program, trying to fill its
+		// own agent's memory
+		if used() {
+			refuse(w)
 			return
 		}
 		body, p := readBody(w, r)
@@ -233,11 +253,11 @@ func serveHandler(language *runner.Language, secret string, maxRuns int) http.Ha
 		// One run at a time, and no more than maxRuns
 		mu.Lock()
 		defer mu.Unlock()
-		if maxRuns > 0 && runs >= maxRuns {
-			writeProblem(w, runnerError("This container has already run its program"))
+		if used() {
+			refuse(w)
 			return
 		}
-		runs++
+		runs.Add(1)
 		result, err := execute(r.Context(), j, maxProcesses)
 		if err != nil {
 			writeProblem(w, runnerError("The runner failed: %v", err))

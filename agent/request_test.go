@@ -91,7 +91,7 @@ func TestFillsInTheLanguagesDefaults(t *testing.T) {
 	if j.limits != language.Limits {
 		t.Fatalf("limits %+v", j.limits)
 	}
-	if j.containerMemoryKb() != 512000+agentMemoryKb {
+	if j.containerMemoryKb() != 512000+agentMemoryKb+j.longestAnswer()>>10 {
 		t.Fatalf("the compiler's memory should win: %d", j.containerMemoryKb())
 	}
 	if j.longest() != time.Duration(compileSeconds+3+15)*time.Second {

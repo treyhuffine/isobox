@@ -10,7 +10,9 @@ export const handle = async (
   secret: string | undefined,
   run: (language: string, body: ArrayBuffer) => Promise<Response>,
 ): Promise<Response> => {
-  const route = `${request.method} ${new URL(request.url).pathname}`;
+  // HEAD is a GET without its body, which Cloudflare leaves out
+  const method = request.method === 'HEAD' ? 'GET' : request.method;
+  const route = `${method} ${new URL(request.url).pathname}`;
 
   if (route === 'GET /health') {
     return new Response('ok');

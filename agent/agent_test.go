@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -371,6 +372,43 @@ func TestServeRunsOnceThenRefuses(t *testing.T) {
 	}
 	if w := request(handler, http.MethodGet, "/ping", "", ""); w.Code != http.StatusOK {
 		t.Fatal("health checks must pass")
+	}
+}
+
+// unread fails the test if anything reads it
+type unread struct{ t *testing.T }
+
+func (u unread) Read([]byte) (int, error) {
+	u.t.Error("the body was read")
+	return 0, io.EOF
+}
+
+// A program can call the agent it runs under. Once its container is used up,
+// it can't make the agent read anything.
+func TestAUsedContainerReadsNothingMore(t *testing.T) {
+	needLinux(t)
+	python := shell("")
+	python.ID = "python"
+	handler := serveHandler(python, "", 1)
+	if w := request(handler, http.MethodPost, "/v1/run", "", `{"language": "python", "source": "echo"}`); w.Code != http.StatusOK {
+		t.Fatalf("the first run got %d %s", w.Code, w.Body.String())
+	}
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/v1/run", unread{t}))
+	if w.Code != http.StatusBadGateway || errorCode(w) != "runner_error" {
+		t.Fatalf("a second run got %d", w.Code)
+	}
+}
+
+func TestKeepsNoMoreThanAnAnswer(t *testing.T) {
+	c := capped{limit: 5}
+	for _, text := range []string{"abc", "defg", "hij"} {
+		if n, err := c.Write([]byte(text)); n != len(text) || err != nil {
+			t.Fatalf("writing %q gave %d, %v", text, n, err)
+		}
+	}
+	if c.String() != "abcde" {
+		t.Fatalf("kept %q", c.String())
 	}
 }
 

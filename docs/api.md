@@ -45,7 +45,7 @@ A request can be at most 8 MB. One with a field or a limit that isn't listed her
 
 | Limit         | Default                         | Most      | What it caps                                                           |
 | ------------- | ------------------------------- | --------- | ---------------------------------------------------------------------- |
-| `cpuSeconds`  | 5                               | 30        | The time the program keeps a CPU busy                                  |
+| `cpuSeconds`  | 5                               | 30        | The time each of its processes keeps a CPU busy                        |
 | `wallSeconds` | 10                              | 60        | The time it runs, by the clock                                         |
 | `memoryKb`    | 256,000 or 512,000, by language | 2,048,000 | The memory it holds, all its processes together                        |
 | `outputKb`    | 1,024                           | 8,192     | What it writes to `stdout`, to `stderr`, and to each file it makes     |
@@ -72,7 +72,7 @@ Compiling isn't counted against these. It gets 30 seconds of its own.
 | `compile_error` | It didn't compile, so it never ran. `compileOutput` says why                                                                                            |
 | `timed_out`     | It ran out of `cpuSeconds` or `wallSeconds`                                                                                                             |
 | `out_of_memory` | It went over `memoryKb`. A language that limits its own memory, as Java does, comes back as `failed` instead, with the language's own error in `stderr` |
-| `output_limit`  | It wrote more than `outputKb`                                                                                                                           |
+| `output_limit`  | It wrote as much as `outputKb` allows                                                                                                                          |
 
 Treat a `status` you don't know as `failed`, in case there are more one day.
 

@@ -106,7 +106,7 @@ func (j *job) do(ctx context.Context, dir string, s step) (ending, error) {
 
 	oomKills := kernelOOMKills()
 	started := time.Now()
-	if err := cmd.Start(); err != nil {
+	if err := start(cmd); err != nil {
 		return ending{}, err
 	}
 

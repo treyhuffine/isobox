@@ -71,6 +71,12 @@ const migrations = (languages) => [
     .map((language) => ({ tag: `add-${language}`, new_sqlite_classes: [classFor(language)] })),
 ];
 
+// A value without its quotes, or without the spaces and comment after it
+const envValue = (text) => {
+  const quoted = /^(['"])(.*?)\1/.exec(text);
+  return quoted ? quoted[2] : text.replace(/(^|\s)#.*$/, '').trim();
+};
+
 const readEnvFile = () => {
   if (!fs.existsSync(ENV_FILE)) {
     return {};
@@ -81,7 +87,7 @@ const readEnvFile = () => {
       .split('\n')
       .map((line) => /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line))
       .filter(Boolean)
-      .map(([, key, value]) => [key, value.replace(/^['"]|['"]$/g, '')]),
+      .map(([, key, value]) => [key, envValue(value)]),
   );
 };
 

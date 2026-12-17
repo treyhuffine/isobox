@@ -15,7 +15,9 @@ A language is one entry in `languages.json` and one line in the Cloudflare Worke
 
 2. **The Worker.** Export a container class for it in `cloudflare/src/index.ts`, next to the others (`export class ElixirRunner extends LanguageContainer {}`). The Worker's tests check every language has one, and `deploy.js` gives it a Cloudflare migration of its own.
 
-3. **Check it.**
+3. **The tests.** Add the id to the two messages in `testdata/requests.json` that list every language, and to the matrix in `.github/workflows/ci.yml`, which builds its image.
+
+4. **Check it.**
 
    ```bash
    node scripts/images.js build <id>

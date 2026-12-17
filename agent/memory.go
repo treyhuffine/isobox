@@ -7,9 +7,11 @@ import (
 	"syscall"
 )
 
-// The memory a program's processes hold. A root agent runs programs as
-// nobody, so everything nobody runs is the program's, even what has left its
-// process group; another agent counts the group. 0 where there's no /proc.
+// The memory a program's processes hold, even those that have left its process
+// group. A root agent runs programs as nobody, so everything nobody runs is
+// the program's. An agent that is the container's first process has it to
+// itself, so everything else there is. Any other agent, as in the tests,
+// counts the group. 0 where there's no /proc.
 func memoryKb(pid int) int {
 	entries, err := os.ReadDir("/proc")
 	if err != nil {
@@ -21,7 +23,9 @@ func memoryKb(pid int) int {
 		if err != nil {
 			continue
 		}
-		if !runsAsNobody() {
+		if alone := os.Getpid() == 1; alone && other == 1 {
+			continue
+		} else if !alone && !runsAsNobody() {
 			if group, err := syscall.Getpgid(other); err != nil || group != pid {
 				continue
 			}
