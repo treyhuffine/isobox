@@ -122,6 +122,21 @@ test('says the service is busy when no container is free', async () => {
   });
 });
 
+test("doesn't start a long run over", async () => {
+  for (const [seconds, calls] of [
+    [59, 2],
+    [60, 1],
+  ]) {
+    const times = [0, 0, seconds * 1000];
+    const late = sender([new Error('Network connection lost.'), json(200, { status: 'ok' })]);
+
+    const response = await runWithRetry(late.send, { wait: noWait, now: () => times.shift()! });
+
+    assert.equal(late.calls.count, calls);
+    assert.equal(response.status, calls === 2 ? 200 : 502);
+  }
+});
+
 test('waits a moment before trying again', async () => {
   const waits: number[] = [];
   const { send } = sender([new Response('nope', { status: 500 }), json(200, { status: 'ok' })]);

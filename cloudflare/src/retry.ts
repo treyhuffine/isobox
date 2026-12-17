@@ -5,12 +5,14 @@
 // failure: the container didn't start, no instance was free, the connection
 // dropped, or the agent couldn't do its work. The program then didn't run, or
 // didn't finish, and running it again has no side effects, so the run gets one
-// more fresh container.
+// more fresh container. One that failed late doesn't: its caller would wait for
+// a long program twice.
 
 import { refuse } from './answers.ts';
 
 export const ATTEMPTS = 2;
 export const RETRY_DELAY_MS = 1000;
+export const RETRY_WITHIN_MS = 60_000;
 
 export interface Failure {
   status: number;
@@ -56,11 +58,13 @@ export const runWithRetry = async (
   {
     attempts = ATTEMPTS,
     wait = sleep,
-  }: { attempts?: number; wait?: (ms: number) => Promise<void> } = {},
+    now = Date.now,
+  }: { attempts?: number; wait?: (ms: number) => Promise<void>; now?: () => number } = {},
 ): Promise<Response> => {
+  const started = now();
   let failure: Failure = { status: 502, message: 'no attempt was made' };
 
-  for (let i = 0; i < attempts; i += 1) {
+  for (let i = 0; i < attempts && now() - started < RETRY_WITHIN_MS; i += 1) {
     if (i > 0) {
       await wait(RETRY_DELAY_MS);
     }

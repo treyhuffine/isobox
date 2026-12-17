@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -348,6 +349,23 @@ func TestDispatchAnswersRequests(t *testing.T) {
 	}
 }
 
+// Whoever counts runs by their length reads it from a header. A program that was
+// stopped took a moment longer than it was allowed, and that isn't held against it.
+func TestSaysHowLongAProgramRan(t *testing.T) {
+	const program = `{"language": "python", "source": "x", "limits": {"wallSeconds": 30}}`
+	for _, c := range []struct {
+		ran  float64
+		want string
+	}{{0, "0"}, {12.345, "12.345"}, {30.07, "30"}} {
+		handler := dispatchHandler(map[string]string{"python": "an-image"}, "s", 1, func(context.Context, *job, []byte) (*Result, error) {
+			return &Result{Status: "ok", WallSeconds: c.ran}, nil
+		})
+		if got := request(handler, "POST", "/v1/run", "s", program).Header().Get("X-Run-Seconds"); got != c.want {
+			t.Errorf("ran %v: got %q, want %q", c.ran, got, c.want)
+		}
+	}
+}
+
 func TestServeRunsOnceThenRefuses(t *testing.T) {
 	needLinux(t)
 	python := *runner.Lookup("python")
@@ -366,6 +384,9 @@ func TestServeRunsOnceThenRefuses(t *testing.T) {
 	first := post("s", `{"language": "python", "source": "echo served"}`)
 	if first.Code != http.StatusOK || !strings.Contains(first.Body.String(), `"stdout":"served\n"`) {
 		t.Fatalf("first run: %d %s", first.Code, first.Body.String())
+	}
+	if ran, err := strconv.ParseFloat(first.Header().Get("X-Run-Seconds"), 64); err != nil || ran <= 0 {
+		t.Fatalf("first run's seconds: %q", first.Header().Get("X-Run-Seconds"))
 	}
 	if w := post("s", `{"language": "python", "source": "echo again"}`); w.Code != http.StatusBadGateway || errorCode(w) != "runner_error" {
 		t.Fatalf("a second run got %d", w.Code)
